@@ -6,7 +6,11 @@ Statistical-arbitrage research on 64 U.S. large-cap stocks, 2006–2026. It comp
 
 ## About this project
 
-I'm a student interested in quantitative finance. I wanted a project that would teach me how quant research actually works, not just how to write a trading bot.
+I'm Dhruv Vaz, an Industrial & Systems Engineering student at Georgia Tech with a minor in Computer Science.
+
+What got me into markets is that a trade doesn't need a loser. Someone who needs to sell right now and someone who wants to buy can both come out ahead. Market makers get paid for making that possible, by always being ready to buy or sell. I think that's a really cool idea, and market making is the area I'm most excited about. And honestly, I also wanted to understand how people actually make money doing this.
+
+So I wanted a project that would teach me how quant research really works, not just how to write a trading bot.
 
 When I started, I didn't know what an order book was, and I'd only written a little C++. My first idea was a stock market predictor. But a lot of the predictors online report amazing accuracy that turns out to come from accidentally using future data. So I went the other way: take one well-studied strategy, pairs trading, and test it as carefully as I could, using the kind of statistical checks a real quant firm would use.
 
@@ -29,6 +33,7 @@ The biggest lesson for me: a backtest that looks profitable is the start of the 
 - The math underneath: cointegration, the Ornstein–Uhlenbeck process and Kalman filters
 - The papers behind it, starting with Gatev, Goetzmann & Rouwenhorst (2006)
 - My first change: sizing each side of a trade by its market beta, to remove the hidden market exposure the study found
+- After that, I'd like to build a simple market-making simulator on a limit order book, since that's what got me interested in the first place
 
 ![Equity curves](results/figures/equity_curves.png)
 
