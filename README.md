@@ -4,14 +4,31 @@ Statistical-arbitrage research on 64 U.S. large-cap stocks, 2006–2026. It comp
 
 **Read the full report: [RESEARCH.md](RESEARCH.md)**
 
-## How this was built
+## About this project
 
-I made this project with [Claude](https://claude.ai), Anthropic's AI assistant, as a way to learn quantitative finance and statistics from scratch. Here's how the work was split:
+I'm a student interested in quantitative finance. I wanted a project that would teach me how quant research actually works, not just how to write a trading bot.
 
-- **Claude** wrote most of the code and tests, ran the experiments and drafted the report.
-- **I** chose the project and its direction (a heavily researched, math-heavy study rather than a simple price predictor), and I'm working through every part until I can explain it myself: the statistics, the backtest design and the C++.
+When I started, I didn't know what an order book was, and I'd only written a little C++. My first idea was a stock market predictor. But a lot of the predictors online report amazing accuracy that turns out to come from accidentally using future data. So I went the other way: take one well-studied strategy, pairs trading, and test it as carefully as I could, using the kind of statistical checks a real quant firm would use.
 
-Changes I make on my own will show up as separate commits in the history.
+### How I built it
+
+I built this with [Claude](https://claude.ai), Anthropic's AI assistant, and I want to be upfront about that. Claude wrote most of the code and tests, ran the experiments and drafted the report. My part was choosing the project and its direction, asking questions along the way, and now working through every piece until I can explain it myself and build on it. The point for me is understanding, so changes I make on my own will show up as separate commits.
+
+### What surprised me
+
+I expected to end up with a strategy that makes money. Instead, the most interesting result was seeing how easy it is to fool yourself:
+
+- Of the 224 stock pairs tested in each window, fewer looked "statistically linked" than pure chance would produce.
+- The strategy's small profit came mostly from ordinary stock-market exposure and the 2008 crash, not from the pairs themselves.
+- With 59 settings tried, the best one would look good by luck alone, and the Deflated Sharpe Ratio showed by how much.
+
+The biggest lesson for me: a backtest that looks profitable is the start of the question, not the answer.
+
+### What I'm working on now
+
+- The math underneath: cointegration, the Ornstein–Uhlenbeck process and Kalman filters
+- The papers behind it, starting with Gatev, Goetzmann & Rouwenhorst (2006)
+- My first change: sizing each side of a trade by its market beta, to remove the hidden market exposure the study found
 
 ![Equity curves](results/figures/equity_curves.png)
 

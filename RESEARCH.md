@@ -1,6 +1,6 @@
 # Does Pairs Trading Still Work? A Walk-Forward Study of Distance, Cointegration and Kalman-Filter Methods on U.S. Large Caps, 2006–2026
 
-*This study was built with Claude, Anthropic's AI assistant, as a learning project. See the [README](README.md#how-this-was-built) for how the work was split.*
+*This study was built with Claude, Anthropic's AI assistant, as a learning project. See the [README](README.md#how-i-built-it) for how the work was split.*
 
 ## Abstract
 
