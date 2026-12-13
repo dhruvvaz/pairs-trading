@@ -1,8 +1,10 @@
 # Does Pairs Trading Still Work? A Walk-Forward Study of Distance, Cointegration and Kalman-Filter Methods on U.S. Large Caps, 2006–2026
 
+*This study was built with Claude, Anthropic's AI assistant, as a learning project. See the [README](README.md#how-this-was-built) for how the work was split.*
+
 ## Abstract
 
-I test three well-known pairs-trading methods on 64 large U.S. stocks in 8 sectors. The out-of-sample period runs from January 2006 to July 2026. The methods are the distance method of Gatev, Goetzmann & Rouwenhorst (2006), Engle–Granger cointegration with a fixed hedge ratio, and cointegration with a hedge ratio updated daily by a Kalman filter. A random-pair control is included as a fourth strategy. All parameters were fixed from the literature before any backtest was run. Selection uses only past data, positions are opened one day after the signal, and returns are net of trading and borrowing costs.
+We test three well-known pairs-trading methods on 64 large U.S. stocks in 8 sectors. The out-of-sample period runs from January 2006 to July 2026. The methods are the distance method of Gatev, Goetzmann & Rouwenhorst (2006), Engle–Granger cointegration with a fixed hedge ratio, and cointegration with a hedge ratio updated daily by a Kalman filter. A random-pair control is included as a fourth strategy. All parameters were fixed from the literature before any backtest was run. Selection uses only past data, positions are opened one day after the signal, and returns are net of trading and borrowing costs.
 
 **Findings:**
 
@@ -11,7 +13,7 @@ I test three well-known pairs-trading methods on 64 large U.S. stocks in 8 secto
 3. **The profit is mostly market exposure plus one crisis.** The strategies are 0.27–0.32 correlated with the S&P 500. After removing that exposure, the remaining alpha is 0.2–0.4% per year (t = 0.27 and 0.62). Excluding 2008–09, the Sharpe falls to 0.08–0.14. About 84% of the static strategy's trade profit came from bank pairs.
 4. **Cointegration found in one year rarely holds in the next six months.** Each window had fewer significant pairs (9.4 on average) than chance alone predicts (11.1). Only 6.4% of selected pairs were still cointegrated over the next six months, versus 6.7% of random same-sector pairs. Spreads with an estimated half-life of 6.4 days took a median 49 days to close out of sample.
 
-The conclusion is a careful negative: **with daily data, standard methods and realistic costs, there is no reliable evidence of a market-neutral edge in large-cap U.S. pairs trading over the last 20 years.** The rest of this report explains how I reached that conclusion and why each safeguard mattered.
+The conclusion is a careful negative: **with daily data, standard methods and realistic costs, there is no reliable evidence of a market-neutral edge in large-cap U.S. pairs trading over the last 20 years.** The rest of this report explains how we reached that conclusion and why each safeguard mattered.
 
 ---
 
@@ -61,7 +63,7 @@ The sample is split into **41 rolling windows**. Each has a 252-day (about 1-yea
 | Method | Selection rule |
 |---|---|
 | **Distance** | Rescale prices to 1 at the start of formation. Rank pairs by the sum of squared differences and take the closest 10. |
-| **Cointegration** | Engle–Granger test on log prices, run with each stock as *y* in turn. To be conservative, I report the **larger** of the two p-values, which is still a valid p-value because P(max(p₁,p₂) ≤ a) ≤ a. Keep pairs with p < 0.05, a positive hedge ratio, and an OU half-life between 2 and 63 days. Take up to 10 with the lowest p-values. |
+| **Cointegration** | Engle–Granger test on log prices, run with each stock as *y* in turn. To be conservative, we report the **larger** of the two p-values, which is still a valid p-value because P(max(p₁,p₂) ≤ a) ≤ a. Keep pairs with p < 0.05, a positive hedge ratio, and an OU half-life between 2 and 63 days. Take up to 10 with the lowest p-values. |
 | **Cointegration + FDR** | As above, but a pair must also survive Benjamini–Hochberg false-discovery-rate control at q = 0.05 across all 224 tests. |
 | **Random (control)** | 10 random same-sector pairs, traded exactly like the static cointegration strategy. |
 
@@ -95,7 +97,7 @@ For a pair (Y, X), the spread is *s = log Y − β log X − α*, and the z-scor
 
 ### 4.6 Fixing the parameters in advance
 
-All main parameters are standard values from the literature, written into `src/pairs/config.py` before any backtest was run. One deliberate design decision was made before running and is documented there: Chan's (2013) Kalman setting δ = 10⁻⁴ is meant for raw prices. On log prices, the filter's steady-state gain shows it would absorb 64% of each day's surprise, a memory of about 1.6 days, which removes the very gap being traded. I therefore chose δ = 10⁻⁷ (about 30 days of memory) from the filter's math alone. Everything else (cost levels, other δ values, entry and exit levels, number of pairs) appears only as robustness checks, and every configuration counts toward the DSR. The market-adjusted alpha and "excluding 2008–09" analyses were added *after* seeing the first results and are labelled as post-hoc.
+All main parameters are standard values from the literature, written into `src/pairs/config.py` before any backtest was run. One deliberate design decision was made before running and is documented there: Chan's (2013) Kalman setting δ = 10⁻⁴ is meant for raw prices. On log prices, the filter's steady-state gain shows it would absorb 64% of each day's surprise, a memory of about 1.6 days, which removes the very gap being traded. We therefore chose δ = 10⁻⁷ (about 30 days of memory) from the filter's math alone. Everything else (cost levels, other δ values, entry and exit levels, number of pairs) appears only as robustness checks, and every configuration counts toward the DSR. The market-adjusted alpha and "excluding 2008–09" analyses were added *after* seeing the first results and are labelled as post-hoc.
 
 ## 5. Results
 
@@ -130,7 +132,7 @@ All main parameters are standard values from the literature, written into `src/p
 
 ### 5.2 Could it be luck?
 
-The cointegration strategies' t-statistics (1.41 and 1.54) are below the usual 2.0 threshold, and their bootstrap intervals include zero. More importantly, I tried 59 configurations. If all of them had zero true skill, the best would still be expected to show an annualised Sharpe of **0.47**, well above the 0.26–0.29 observed. The Deflated Sharpe Ratio puts the probability of real skill at **16% (static) and 20% (Kalman)**. That is not evidence of an edge.
+The cointegration strategies' t-statistics (1.41 and 1.54) are below the usual 2.0 threshold, and their bootstrap intervals include zero. More importantly, we tried 59 configurations. If all of them had zero true skill, the best would still be expected to show an annualised Sharpe of **0.47**, well above the 0.26–0.29 observed. The Deflated Sharpe Ratio puts the probability of real skill at **16% (static) and 20% (Kalman)**. That is not evidence of an edge.
 
 ### 5.3 Where did the profit come from?
 

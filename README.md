@@ -4,6 +4,15 @@ Statistical-arbitrage research on 64 U.S. large-cap stocks, 2006–2026. It comp
 
 **Read the full report: [RESEARCH.md](RESEARCH.md)**
 
+## How this was built
+
+I made this project with [Claude](https://claude.ai), Anthropic's AI assistant, as a way to learn quantitative finance and statistics from scratch. Here's how the work was split:
+
+- **Claude** wrote most of the code and tests, ran the experiments and drafted the report.
+- **I** chose the project and its direction (a heavily researched, math-heavy study rather than a simple price predictor), and I'm working through every part until I can explain it myself: the statistics, the backtest design and the C++.
+
+Changes I make on my own will show up as separate commits in the history.
+
 ![Equity curves](results/figures/equity_curves.png)
 
 ## Key findings
