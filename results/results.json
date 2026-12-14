@@ -13,6 +13,8 @@
     "exit_z": 0.0,
     "stop_z": null,
     "kalman_delta": 1e-07,
+    "sizing": "hedge",
+    "min_beta": 0.2,
     "execution_lag": 1,
     "cost_bps": 5.0,
     "borrow_bps_annual": 25.0,
@@ -547,10 +549,28 @@
       "method": "static_bh",
       "sharpe": 0.3893575962345348,
       "daily_sr": 0.024527223112154235
+    },
+    {
+      "method": "distance",
+      "sizing": "beta_neutral",
+      "sharpe": -0.2772967793024775,
+      "daily_sr": -0.017468055176036147
+    },
+    {
+      "method": "static",
+      "sizing": "beta_neutral",
+      "sharpe": 0.22307797903487372,
+      "daily_sr": 0.01405259179764658
+    },
+    {
+      "method": "kalman",
+      "sizing": "beta_neutral",
+      "sharpe": 0.291172025503758,
+      "daily_sr": 0.01834211352909286
     }
   ],
-  "n_trials": 59,
-  "expected_max_sharpe_under_null_annualised": 0.4726055540218773,
+  "n_trials": 62,
+  "expected_max_sharpe_under_null_annualised": 0.4842520578950247,
   "summary": {
     "distance": {
       "annual_return": -0.0061391528973012074,
@@ -579,7 +599,7 @@
       "alpha_annual": -0.008623762095301416,
       "alpha_newey_west_t": -1.6361354903342724,
       "sharpe_ex_2008_2009": -0.15679750074383556,
-      "deflated_sharpe_prob": 0.0006526528275018798
+      "deflated_sharpe_prob": 0.0005426850113603145
     },
     "static": {
       "annual_return": 0.010313869602438113,
@@ -608,7 +628,7 @@
       "alpha_annual": 0.001982804737709344,
       "alpha_newey_west_t": 0.2734848846567955,
       "sharpe_ex_2008_2009": 0.08089117887208157,
-      "deflated_sharpe_prob": 0.1606838672456058
+      "deflated_sharpe_prob": 0.14792150512759183
     },
     "kalman": {
       "annual_return": 0.009887015941985435,
@@ -637,7 +657,7 @@
       "alpha_annual": 0.0038781303340392676,
       "alpha_newey_west_t": 0.6222980021204392,
       "sharpe_ex_2008_2009": 0.1426665637093257,
-      "deflated_sharpe_prob": 0.1984728977229851
+      "deflated_sharpe_prob": 0.1837309749784914
     },
     "random": {
       "annual_return": -0.009774265876356488,
@@ -666,7 +686,7 @@
       "alpha_annual": -0.0190079632678625,
       "alpha_newey_west_t": -1.978141786263746,
       "sharpe_ex_2008_2009": -0.33412689920971245,
-      "deflated_sharpe_prob": 0.0014926343736561272
+      "deflated_sharpe_prob": 0.0012573826292518854
     },
     "static_bh": {
       "annual_return": 0.0014287108610982794,
@@ -695,7 +715,7 @@
       "alpha_annual": 0.0013085585177284864,
       "alpha_newey_west_t": 1.8847047753635764,
       "sharpe_ex_2008_2009": 0.40991697488547846,
-      "deflated_sharpe_prob": 0.3527506248737844
+      "deflated_sharpe_prob": 0.33331624256033304
     },
     "SPY": {
       "annual_return": 0.12407855642154111,
@@ -706,6 +726,128 @@
       "psr_vs_0": 0.9981687948243251,
       "skew": -0.00315292708367378,
       "days": 5166
+    }
+  },
+  "beta_neutral": {
+    "distance": {
+      "annual_return": -0.0071706715881003505,
+      "annual_vol": 0.025859195357903986,
+      "sharpe": -0.2772967793024775,
+      "max_drawdown": 0.18868905254193924,
+      "newey_west_t": -1.3392467090611189,
+      "psr_vs_0": 0.1052299041845931,
+      "skew": 0.21448057302862122,
+      "days": 5166,
+      "corr_to_market": 0.10967579753940705,
+      "beta_to_market": 0.01472347772381977,
+      "gross_sharpe": -0.14891201642174628,
+      "gross_annual_return": -0.0038478975998507215,
+      "annual_cost_drag": 0.0033227739882496278,
+      "sharpe_ci95": [
+        -0.6605936170963952,
+        0.08600088514360854
+      ],
+      "avg_pairs_traded": 10.0,
+      "n_trades": 514,
+      "trades_per_year": 25.035138018402456,
+      "win_rate": 0.5233463035019456,
+      "avg_trade_return": -0.0028598982014797114,
+      "median_holding_days": 60.0,
+      "alpha_annual": -0.008997539449576623,
+      "alpha_newey_west_t": -1.7018362374638134,
+      "sharpe_ex_2008_2009": -0.19689538832947412,
+      "share_sized_beta_neutral": 0.875609756097561,
+      "deflated_sharpe_prob": 0.00029167870742831446
+    },
+    "static": {
+      "annual_return": 0.007180055401093511,
+      "annual_vol": 0.03218630288904964,
+      "sharpe": 0.22307797903487372,
+      "max_drawdown": 0.07331509481596243,
+      "newey_west_t": 1.156269193921481,
+      "psr_vs_0": 0.8440418395559028,
+      "skew": 0.35458018609620545,
+      "days": 5166,
+      "corr_to_market": 0.051870801429174135,
+      "beta_to_market": 0.008667196588422561,
+      "gross_sharpe": 0.30862264530627664,
+      "gross_annual_return": 0.00993311237466007,
+      "annual_cost_drag": 0.002753056973566556,
+      "sharpe_ci95": [
+        -0.14285088491033518,
+        0.5788970325650331
+      ],
+      "avg_pairs_traded": 7.2926829268292686,
+      "n_trades": 441,
+      "trades_per_year": 21.516864814320066,
+      "win_rate": 0.5895691609977324,
+      "avg_trade_return": 0.003337667476698799,
+      "median_holding_days": 49.0,
+      "alpha_annual": 0.0061046421601803355,
+      "alpha_newey_west_t": 0.9789978056511903,
+      "sharpe_ex_2008_2009": 0.11767815144400877,
+      "share_sized_beta_neutral": 0.9498327759197325,
+      "deflated_sharpe_prob": 0.11822667302732703
+    },
+    "kalman": {
+      "annual_return": 0.00809389191092837,
+      "annual_vol": 0.027797628899703167,
+      "sharpe": 0.291172025503758,
+      "max_drawdown": 0.09059260297145999,
+      "newey_west_t": 1.4927688768271932,
+      "psr_vs_0": 0.9076954540124037,
+      "skew": 1.1657709307766662,
+      "days": 5166,
+      "corr_to_market": 0.08315034573494585,
+      "beta_to_market": 0.011999313702266095,
+      "gross_sharpe": 0.3759873461894471,
+      "gross_annual_return": 0.010450045286280126,
+      "annual_cost_drag": 0.0023561533753517555,
+      "sharpe_ci95": [
+        -0.08816569727974292,
+        0.6550933319407085
+      ],
+      "avg_pairs_traded": 7.2926829268292686,
+      "n_trades": 426,
+      "trades_per_year": 20.807234554693768,
+      "win_rate": 0.6009389671361502,
+      "avg_trade_return": 0.003894947985305907,
+      "median_holding_days": 18.0,
+      "alpha_annual": 0.006605034388701976,
+      "alpha_newey_west_t": 1.2190583134866582,
+      "sharpe_ex_2008_2009": 0.1452117644475558,
+      "share_sized_beta_neutral": 0.9498327759197325,
+      "deflated_sharpe_prob": 0.18949736148317564
+    },
+    "random": {
+      "annual_return": 0.00215888523937976,
+      "annual_vol": 0.03440422465878425,
+      "sharpe": 0.06275058545254975,
+      "max_drawdown": 0.13032898626064693,
+      "newey_west_t": 0.316624495643051,
+      "psr_vs_0": 0.6119857003598238,
+      "skew": 0.7481385196246747,
+      "days": 5166,
+      "corr_to_market": 0.1267002200887496,
+      "beta_to_market": 0.022629436493969098,
+      "gross_sharpe": 0.14492477272574505,
+      "gross_annual_return": 0.004983884787185501,
+      "annual_cost_drag": 0.002824999547805743,
+      "sharpe_ci95": [
+        -0.30796379376459126,
+        0.43327493564678415
+      ],
+      "avg_pairs_traded": 10.0,
+      "n_trades": 426,
+      "trades_per_year": 20.74896652887052,
+      "win_rate": 0.5657276995305164,
+      "avg_trade_return": 0.0010389001738799317,
+      "median_holding_days": 71.0,
+      "alpha_annual": -0.0006489425734248691,
+      "alpha_newey_west_t": -0.09582099724481773,
+      "sharpe_ex_2008_2009": 0.05901202805330762,
+      "share_sized_beta_neutral": 0.9560975609756097,
+      "deflated_sharpe_prob": 0.028002240170751536
     }
   },
   "annual_returns": {

@@ -27,7 +27,7 @@ from .backtest import pair_pnl, trade_returns
 from .config import Config
 from .kalman import kalman_hedge
 from .selection import Pair, Selection, filter_cointegrated, random_pairs, select
-from .stats import ols_hedge_ratio
+from .stats import beta_neutral_ratio, market_beta, ols_hedge_ratio
 from .strategy import positions_to_weights, zscore_positions
 
 METHODS = ("distance", "static", "kalman", "random")
@@ -125,12 +125,20 @@ class StrategyResult:
     cost: pd.Series
     trades: pd.DataFrame
     pairs_per_window: list[int] = field(default_factory=list)
+    n_beta_neutral: int = 0      # pairs sized beta-neutral
+    n_fallback: int = 0          # pairs where betas were unusable -> hedge ratio
 
 
 def run_strategy(prices: pd.DataFrame, windows: list[Window], method: str,
-                 cfg: Config, universe, require_bh: bool = False) -> StrategyResult:
+                 cfg: Config, universe, require_bh: bool = False,
+                 market_returns: pd.Series | None = None) -> StrategyResult:
+    if cfg.sizing not in ("hedge", "beta_neutral"):
+        raise ValueError(f"unknown sizing {cfg.sizing!r}")
+    if cfg.sizing == "beta_neutral" and market_returns is None:
+        raise ValueError("beta_neutral sizing needs market_returns")
     rng = np.random.default_rng(cfg.seed)
     rets = prices.pct_change()
+    n_bn = n_fb = 0
     net_parts, gross_parts, cost_parts, trades = [], [], [], []
     n_pairs = []
     for w in windows:
@@ -144,6 +152,19 @@ def run_strategy(prices: pd.DataFrame, windows: list[Window], method: str,
         for p in pairs:
             p = replace(p)   # don't mutate the cached selection
             z, beta, pos = pair_signals(method, p, form, trade, cfg)
+            if cfg.sizing == "beta_neutral":
+                # Betas from formation-window returns only (no look-ahead).
+                # The first day is dropped: its return needs the previous price.
+                fr = rets.loc[w.formation].iloc[1:]
+                m = market_returns.loc[w.formation].iloc[1:].to_numpy()
+                k = beta_neutral_ratio(market_beta(fr[p.y].to_numpy(), m),
+                                       market_beta(fr[p.x].to_numpy(), m),
+                                       fallback=None, min_beta=cfg.min_beta)
+                if k is None:
+                    n_fb += 1
+                else:
+                    n_bn += 1
+                    beta = np.full(len(beta), k)
             wts = positions_to_weights(pos, beta)
             pnl = pair_pnl(wts, r[[p.y, p.x]].to_numpy(), cfg.execution_lag,
                            cfg.cost_bps, cfg.borrow_bps_annual)
@@ -161,4 +182,5 @@ def run_strategy(prices: pd.DataFrame, windows: list[Window], method: str,
         net_parts.append(pd.Series(g_tot - c_tot, index=w.trading))
     return StrategyResult(method=method, net=pd.concat(net_parts),
                           gross=pd.concat(gross_parts), cost=pd.concat(cost_parts),
-                          trades=pd.DataFrame(trades), pairs_per_window=n_pairs)
+                          trades=pd.DataFrame(trades), pairs_per_window=n_pairs,
+                          n_beta_neutral=n_bn, n_fallback=n_fb)

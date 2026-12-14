@@ -9,7 +9,7 @@
 | Max drawdown | 17.1% | 10.5% | 10.9% | 0.8% | 21.7% | 55.2% |
 | Newey-West t-stat | -1.14 | 1.41 | 1.54 | 2.06 | -0.99 | 3.40 |
 | Prob. Sharpe > 0 (PSR) | 0.14 | 0.88 | 0.91 | 0.96 | 0.20 | 1.00 |
-| Deflated Sharpe prob. (DSR) | 0.00 | 0.16 | 0.20 | 0.35 | 0.00 | — |
+| Deflated Sharpe prob. (DSR) | 0.00 | 0.15 | 0.18 | 0.33 | 0.00 | — |
 | Correlation to S&P 500 | 0.15 | 0.32 | 0.27 | 0.05 | 0.28 | — |
 | Market-adjusted alpha / yr* | -0.86% | 0.20% | 0.39% | 0.13% | -1.90% | — |
 | Alpha Newey-West t-stat* | -1.64 | 0.27 | 0.62 | 1.88 | -1.98 | — |
@@ -22,6 +22,21 @@
 | Sharpe 95% CI (bootstrap) | [-0.63, 0.14] | [-0.09, 0.59] | [-0.07, 0.65] | [0.04, 0.74] | [-0.55, 0.14] | — |
 
 \* post-hoc analysis, added after seeing the first results.
+
+## Extension: beta-neutral sizing (post-hoc)
+
+| Metric | Cointegration, static hedge: original | beta-neutral | Cointegration, Kalman hedge: original | beta-neutral |
+|---|---|---|---|---|
+| Sharpe ratio (net) | 0.26 | 0.22 | 0.29 | 0.29 |
+| Correlation to S&P 500 | 0.32 | 0.05 | 0.27 | 0.08 |
+| Beta to S&P 500 | 0.067 | 0.009 | 0.048 | 0.012 |
+| Market-adjusted alpha / yr | 0.20% | 0.61% | 0.39% | 0.66% |
+| Alpha Newey-West t-stat | 0.27 | 0.98 | 0.62 | 1.22 |
+| Sharpe excluding 2008-09 | 0.08 | 0.12 | 0.14 | 0.15 |
+| Max drawdown | 10.5% | 7.3% | 10.9% | 9.1% |
+| Deflated Sharpe prob. (DSR) | 0.15 | 0.12 | 0.18 | 0.19 |
+
+Beta-neutral, all methods: Distance (Gatev 2006) Sharpe -0.28, corr 0.11, 88% of pairs sized beta-neutral; Cointegration, static hedge Sharpe 0.22, corr 0.05, 95% of pairs sized beta-neutral; Cointegration, Kalman hedge Sharpe 0.29, corr 0.08, 95% of pairs sized beta-neutral; Random pairs (control) Sharpe 0.06, corr 0.13, 96% of pairs sized beta-neutral
 
 ## Sharpe ratio vs trading cost (bp per side)
 
@@ -83,7 +98,7 @@
 | Cointegration, Kalman hedge | 0.13 | 0.28 | 0.42 | 100% |
 | Cointegration, static hedge | 0.17 | 0.27 | 0.35 | 100% |
 
-Total trials counted for the Deflated Sharpe Ratio: 59. Expected best annualised Sharpe from 59 zero-skill trials: 0.47.
+Total trials counted for the Deflated Sharpe Ratio: 62. Expected best annualised Sharpe from 62 zero-skill trials: 0.48.
 
 ## Does cointegration persist out of sample?
 

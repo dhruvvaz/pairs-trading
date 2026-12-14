@@ -92,6 +92,31 @@ def half_life(spread: np.ndarray) -> float:
     return fit_ou(spread).half_life
 
 
+def market_beta(stock_returns, market_returns):
+    """How much a stock tends to move when the market moves 1%.
+
+    beta = cov(stock, market) / var(market)
+    """
+    beta = np.cov(stock_returns, market_returns)[0,1] / np.var(market_returns, ddof = 1)
+    return beta
+
+
+def beta_neutral_ratio(beta_y: float, beta_x: float, fallback, min_beta: float = 0.2):
+    """Dollars of X per dollar of Y that make a pair market-neutral.
+
+    A pair holding w_Y = 1/(1+k) of Y and w_X = -k/(1+k) of X has market beta
+    (beta_y - k * beta_x) / (1 + k), which is zero when k = beta_y / beta_x.
+
+    Only trusted when BOTH betas are clearly positive: a beta near zero makes
+    k explode (e.g. -0.41 / -0.02 = 20.5, a one-stock bet), and betas of
+    opposite sign make k negative, which would buy both stocks. In those
+    cases return `fallback` (the usual hedge ratio).
+    """
+    if beta_y >= min_beta and beta_x >= min_beta:
+        return beta_y / beta_x
+    return fallback
+
+
 def benjamini_hochberg(pvalues: np.ndarray, q: float) -> np.ndarray:
     """Boolean mask of discoveries controlling the false discovery rate at q.
 

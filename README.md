@@ -23,17 +23,22 @@ I built this with [Claude](https://claude.ai), Anthropic's AI assistant, and I w
 I expected to end up with a strategy that makes money. Instead, the most interesting result was seeing how easy it is to fool yourself:
 
 - Of the 224 stock pairs tested in each window, fewer looked "statistically linked" than pure chance would produce.
-- The strategy's small profit came mostly from ordinary stock-market exposure and the 2008 crash, not from the pairs themselves.
-- With 59 settings tried, the best one would look good by luck alone, and the Deflated Sharpe Ratio showed by how much.
+- Much of the strategy's small profit came from the 2008 crash, and at first it looked like most of the rest was ordinary stock-market exposure in disguise.
+- With 62 settings tried, the best one would look good by luck alone, and the Deflated Sharpe Ratio showed by how much.
 
 The biggest lesson for me: a backtest that looks profitable is the start of the question, not the answer.
+
+### Changes since the first version
+
+**Beta-neutral sizing.** The first version put equal dollars on each side of a trade, but stocks react to the market by different amounts, so the "neutral" trades still moved with the market (0.32 correlation). This change sizes each side by its market beta, so the market's effect cancels out. I wrote the `market_beta` function in `src/pairs/stats.py`; Claude wrote the rest and the tests.
+
+What happened: the correlation with the market fell to 0.05, but most of the profit stayed (Sharpe 0.22 static, 0.29 Kalman). So the profit wasn't mostly market exposure after all, which corrected one of the original conclusions. It's still not statistically significant, though. Details in [RESEARCH.md §5.9](RESEARCH.md#59-extension-beta-neutral-sizing).
 
 ### What I'm working on now
 
 - The math underneath: cointegration, the Ornstein–Uhlenbeck process and Kalman filters
 - The papers behind it, starting with Gatev, Goetzmann & Rouwenhorst (2006)
-- My first change: sizing each side of a trade by its market beta, to remove the hidden market exposure the study found
-- After that, I'd like to build a simple market-making simulator on a limit order book, since that's what got me interested in the first place
+- Next, I'd like to build a simple market-making simulator on a limit order book, since that's what got me interested in the first place
 
 ![Equity curves](results/figures/equity_curves.png)
 
@@ -43,11 +48,15 @@ The biggest lesson for me: a backtest that looks profitable is the start of the 
 |---|---|---|---|---|
 | Net Sharpe | −0.24 | 0.26 | 0.29 | −0.19 |
 | 95% CI | [−0.63, 0.14] | [−0.09, 0.59] | [−0.07, 0.65] | [−0.55, 0.14] |
-| Deflated Sharpe (P[skill]) | 0.00 | 0.16 | 0.20 | 0.00 |
-| Market-adjusted alpha / yr | −0.86% | 0.20% | 0.39% | −1.90% |
+| Deflated Sharpe (P[skill]) | 0.00 | 0.15 | 0.18 | 0.00 |
+| Correlation to S&P 500 | 0.15 | 0.32 | 0.27 | 0.28 |
+| *With beta-neutral sizing:* | | | | |
+| Net Sharpe | −0.28 | 0.22 | 0.29 | 0.06 |
+| Correlation to S&P 500 | 0.11 | 0.05 | 0.08 | 0.13 |
 
 - **The distance method no longer works.** It was negative in all 18 parameter combinations.
-- **Cointegration beats distance and random selection in every configuration**, but its profit is not statistically distinguishable from luck after accounting for 59 trials. Most of it comes from market exposure and the 2008 crisis.
+- **Cointegration beats distance and random selection in every configuration**, but its profit is not statistically distinguishable from luck after accounting for 62 trials. Much of it comes from the 2008 crisis.
+- **Beta-neutral sizing removes the hidden market exposure** while keeping most of the profit, but the result is still not significant, and the gap over random pairs gets smaller.
 - **Why:** one-year cointegration rarely persists. Selected pairs were still cointegrated over the next six months only 6.4% of the time, versus 6.7% for random pairs.
 
 ## What's inside
@@ -56,7 +65,8 @@ The biggest lesson for me: a backtest that looks profitable is the start of the 
 src/pairs/
   config.py       pre-registered parameters (fixed before any backtest)
   data.py         universe (8 sectors x 8 stocks) and Yahoo Finance download
-  stats.py        OLS hedge ratio, Engle-Granger test, OU fit, Benjamini-Hochberg
+  stats.py        OLS hedge ratio, Engle-Granger test, OU fit, Benjamini-Hochberg,
+                  market beta and beta-neutral sizing
   kalman.py       Kalman filter for a time-varying hedge ratio
   selection.py    cointegration / distance / random pair selection
   strategy.py     z-score state machine and position sizing
@@ -64,7 +74,7 @@ src/pairs/
   walkforward.py  rolling formation (1y) -> trading (6m) windows
   metrics.py      Sharpe, Newey-West t, stationary bootstrap, PSR, Deflated Sharpe
 cpp/              the Kalman filter in C++ (~850x faster), unit tests, benchmark
-tests/            40 pytest tests: math, no-look-ahead, costs, C++/Python parity
+tests/            52 pytest tests: math, no-look-ahead, costs, C++/Python parity
 scripts/run_experiment.py   runs the whole study and writes results/
 results/          tables.md, results.json, figures/
 ```
@@ -93,6 +103,7 @@ The experiment downloads about 20 years of daily prices (cached in `data/`) and 
 
 - **Walk-forward:** 41 windows. Pairs are selected on 252 days, then traded on the next 126 days, which the selection never saw.
 - **Signals:** enter at |z| > 2, exit when z crosses 0, trade at the next day's close, hedge ratio locked at entry.
+- **Sizing:** $1 gross per pair, legs sized by the hedge ratio; optionally beta-neutral (legs sized by market beta).
 - **Costs:** 5 bp per side and 25 bp/yr borrow; sensitivity tested from 0 to 20 bp.
 - **Statistics:** Newey–West t-stats, block-bootstrap confidence intervals, Probabilistic and Deflated Sharpe Ratios, Benjamini–Hochberg FDR control, and alpha relative to the S&P 500.
 - **Verification:** tests check parameter recovery on simulated data, cointegration test size and power, end-to-end no-look-ahead for every strategy, exact cost accounting, and agreement between C++ and Python.

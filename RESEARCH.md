@@ -9,8 +9,8 @@ We test three well-known pairs-trading methods on 64 large U.S. stocks in 8 sect
 **Findings:**
 
 1. **The distance method lost money**, before and after costs (net Sharpe −0.24). It was negative in all 18 parameter combinations tried. This agrees with published evidence that its profits have faded.
-2. **Both cointegration strategies were profitable** (net Sharpe 0.26 static, 0.29 Kalman) and beat the random control in every parameter combination. **But neither result is statistically significant.** The bootstrap confidence intervals include zero. The Deflated Sharpe Ratio, which adjusts for the 59 configurations tried, gives only a 16–20% probability of real skill. The best of 59 zero-skill strategies would be expected to reach a Sharpe of 0.47 by luck alone.
-3. **The profit is mostly market exposure plus one crisis.** The strategies are 0.27–0.32 correlated with the S&P 500. After removing that exposure, the remaining alpha is 0.2–0.4% per year (t = 0.27 and 0.62). Excluding 2008–09, the Sharpe falls to 0.08–0.14. About 84% of the static strategy's trade profit came from bank pairs.
+2. **Both cointegration strategies were profitable** (net Sharpe 0.26 static, 0.29 Kalman) and beat the random control in every parameter combination. **But neither result is statistically significant.** The bootstrap confidence intervals include zero. The Deflated Sharpe Ratio, which adjusts for the 62 configurations tried, gives only a 15–18% probability of real skill. The best of 62 zero-skill strategies would be expected to reach a Sharpe of 0.48 by luck alone.
+3. **Much of the profit comes from one crisis, and the trades carry hidden market exposure.** The strategies are 0.27–0.32 correlated with the S&P 500. Excluding 2008–09, the Sharpe falls to 0.08–0.14, and about 84% of the static strategy's trade profit came from bank pairs. Subtracting the market exposure after the fact leaves an alpha of only 0.2–0.4% per year. But sizing each trade to be market-neutral from the start (an extension, §5.9) cuts the market correlation to 0.05–0.08 while keeping most of the Sharpe (0.22 and 0.29), so market exposure was not the main source of profit. The result is still not statistically significant.
 4. **Cointegration found in one year rarely holds in the next six months.** Each window had fewer significant pairs (9.4 on average) than chance alone predicts (11.1). Only 6.4% of selected pairs were still cointegrated over the next six months, versus 6.7% of random same-sector pairs. Spreads with an estimated half-life of 6.4 days took a median 49 days to close out of sample.
 
 The conclusion is a careful negative: **with daily data, standard methods and realistic costs, there is no reliable evidence of a market-neutral edge in large-cap U.S. pairs trading over the last 20 years.** The rest of this report explains how we reached that conclusion and why each safeguard mattered.
@@ -24,7 +24,7 @@ Pairs trading is one of the oldest quantitative strategies. Find two stocks whos
 The idea is simple, but testing it honestly is hard. There are three common ways a backtest can mislead:
 
 - **Look-ahead bias:** using information that wasn't available at the time, for example choosing pairs based on how they behaved during the test period.
-- **Selection bias (multiple testing):** test 224 pairs and about 11 will look "significant" at the 5% level by luck alone. Likewise, try 59 parameter settings and the best will look good by luck.
+- **Selection bias (multiple testing):** test 224 pairs and about 11 will look "significant" at the 5% level by luck alone. Likewise, try 62 parameter settings and the best will look good by luck.
 - **Ignored frictions:** trading costs and the cost of borrowing shares to short them.
 
 This project is built around avoiding all three. The main questions:
@@ -92,12 +92,12 @@ For a pair (Y, X), the spread is *s = log Y − β log X − α*, and the z-scor
 | Newey–West t-statistic | Is the average daily return different from zero, allowing for correlation between days? |
 | Stationary bootstrap 95% CI (Politis & Romano 1994; 2,000 samples, mean block 20 days) | How uncertain is the Sharpe ratio? |
 | Probabilistic Sharpe Ratio (PSR) | What is the probability the true Sharpe is above 0, allowing for skew and fat tails? |
-| Deflated Sharpe Ratio (DSR) | The same probability, but measured against the best Sharpe that 59 zero-skill trials would produce by luck. |
+| Deflated Sharpe Ratio (DSR) | The same probability, but measured against the best Sharpe that 62 zero-skill trials would produce by luck. |
 | Market regression | How much return is left after removing S&P 500 exposure (alpha)? |
 
 ### 4.6 Fixing the parameters in advance
 
-All main parameters are standard values from the literature, written into `src/pairs/config.py` before any backtest was run. One deliberate design decision was made before running and is documented there: Chan's (2013) Kalman setting δ = 10⁻⁴ is meant for raw prices. On log prices, the filter's steady-state gain shows it would absorb 64% of each day's surprise, a memory of about 1.6 days, which removes the very gap being traded. We therefore chose δ = 10⁻⁷ (about 30 days of memory) from the filter's math alone. Everything else (cost levels, other δ values, entry and exit levels, number of pairs) appears only as robustness checks, and every configuration counts toward the DSR. The market-adjusted alpha and "excluding 2008–09" analyses were added *after* seeing the first results and are labelled as post-hoc.
+All main parameters are standard values from the literature, written into `src/pairs/config.py` before any backtest was run. One deliberate design decision was made before running and is documented there: Chan's (2013) Kalman setting δ = 10⁻⁴ is meant for raw prices. On log prices, the filter's steady-state gain shows it would absorb 64% of each day's surprise, a memory of about 1.6 days, which removes the very gap being traded. We therefore chose δ = 10⁻⁷ (about 30 days of memory) from the filter's math alone. Everything else (cost levels, other δ values, entry and exit levels, number of pairs) appears only as robustness checks, and every configuration counts toward the DSR. The market-adjusted alpha and "excluding 2008–09" analyses were added *after* seeing the first results and are labelled as post-hoc. So is the beta-neutral sizing extension in §5.9; its three variants are counted as extra trials, bringing the total to 62.
 
 ## 5. Results
 
@@ -115,7 +115,7 @@ All main parameters are standard values from the literature, written into `src/p
 | Newey–West t | −1.14 | 1.41 | 1.54 | 2.06 | −0.99 | 3.40 |
 | Sharpe 95% CI | [−0.63, 0.14] | [−0.09, 0.59] | [−0.07, 0.65] | [0.04, 0.74] | [−0.55, 0.14] | — |
 | PSR (P[Sharpe > 0]) | 0.14 | 0.88 | 0.91 | 0.96 | 0.20 | 1.00 |
-| **DSR** | 0.00 | **0.16** | **0.20** | 0.35 | 0.00 | — |
+| **DSR** | 0.00 | **0.15** | **0.18** | 0.33 | 0.00 | — |
 | Correlation to S&P 500 | 0.15 | 0.32 | 0.27 | 0.05 | 0.28 | — |
 | Market-adj. alpha / yr* | −0.86% | 0.20% | 0.39% | 0.13% | −1.90% | — |
 | Alpha t-stat* | −1.64 | 0.27 | 0.62 | 1.88 | −1.98 | — |
@@ -132,13 +132,13 @@ All main parameters are standard values from the literature, written into `src/p
 
 ### 5.2 Could it be luck?
 
-The cointegration strategies' t-statistics (1.41 and 1.54) are below the usual 2.0 threshold, and their bootstrap intervals include zero. More importantly, we tried 59 configurations. If all of them had zero true skill, the best would still be expected to show an annualised Sharpe of **0.47**, well above the 0.26–0.29 observed. The Deflated Sharpe Ratio puts the probability of real skill at **16% (static) and 20% (Kalman)**. That is not evidence of an edge.
+The cointegration strategies' t-statistics (1.41 and 1.54) are below the usual 2.0 threshold, and their bootstrap intervals include zero. More importantly, we tried 62 configurations. If all of them had zero true skill, the best would still be expected to show an annualised Sharpe of **0.48**, well above the 0.26–0.29 observed. The Deflated Sharpe Ratio puts the probability of real skill at **15% (static) and 18% (Kalman)**. That is not evidence of an edge.
 
 ### 5.3 Where did the profit come from?
 
-Two post-hoc checks suggest the small profit is not a market-neutral edge:
+Two post-hoc checks look at where the small profit came from:
 
-- **Market exposure.** A dollar-neutral pair is not automatically *market*-neutral: if the long stock reacts more strongly to the market than the short stock, the pair as a whole moves with the market. The strategies are 0.27–0.32 correlated with the S&P 500, which had a Sharpe of 0.64 over this period. After removing that exposure, alpha falls to 0.20% (static) and 0.39% (Kalman) per year, with t-statistics of 0.27 and 0.62, which is statistically indistinguishable from zero.
+- **Market exposure.** A dollar-neutral pair is not automatically *market*-neutral: if the long stock reacts more strongly to the market than the short stock, the pair as a whole moves with the market. The strategies are 0.27–0.32 correlated with the S&P 500, which had a Sharpe of 0.64 over this period. Subtracting that exposure after the fact (regressing returns on the market) leaves an alpha of 0.20% (static) and 0.39% (Kalman) per year, with t-statistics of 0.27 and 0.62. This suggested most of the profit was market exposure, but §5.9 shows that conclusion was too strong: removing the exposure at the source keeps most of the return.
 - **One crisis and one sector.** The cointegration strategies earned 8.6% (static) and 9.0% (Kalman) in 2008, while the S&P 500 fell 36.8%. Spreads between bank stocks widened sharply and then partly closed. Excluding 2008–09, the Sharpe falls to 0.08 and 0.14. Bank pairs produced about 84% of the static strategy's summed trade returns.
 
 ![Calendar-year returns](results/figures/annual_returns.png)
@@ -214,9 +214,40 @@ The Kalman version has a slightly higher Sharpe (0.29 vs 0.26), lower volatility
 
 Results are strongest in the period that includes the financial crisis and weaker afterwards, consistent with the trend of declining profits reported in the literature.
 
+### 5.9 Extension: beta-neutral sizing
+
+*Post-hoc: designed after seeing the market correlation in §5.3.*
+
+**Idea.** The original sizing puts the trade's dollars on the two legs according to the price hedge ratio, which is not the same as cancelling market risk. For example, over July 2025 – June 2026 Goldman Sachs had a market beta of 1.51 and JPMorgan 0.82. Holding $0.50 long GS and $0.50 short JPM leaves a net market beta of 0.5 × 1.51 − 0.5 × 0.82 = +0.35.
+
+**Method.** For each selected pair, estimate each stock's beta to the S&P 500 from formation-window daily returns, *β = cov(r, r_m) / var(r_m)*. Size the legs as *1/(1+k)* and *k/(1+k)* with *k = β_Y / β_X*, so the pair's net beta is zero. A beta near zero would make *k* explode (e.g. −0.41 / −0.02 = 20.5, a one-stock bet), and betas of opposite sign would put both legs on the same side. So the ratio is used only when both betas are at least 0.2; otherwise the pair keeps its original hedge ratio. This affected 5% of cointegration pairs. Signals and pair selection are unchanged.
+
+| | Coint. static: original | beta-neutral | Coint. Kalman: original | beta-neutral |
+|---|---|---|---|---|
+| Sharpe (net) | 0.26 | 0.22 | 0.29 | 0.29 |
+| 95% CI | [−0.09, 0.59] | [−0.14, 0.58] | [−0.07, 0.65] | [−0.09, 0.66] |
+| Annual return | 1.03% | 0.72% | 0.99% | 0.81% |
+| Annual volatility | 4.00% | 3.22% | 3.40% | 2.78% |
+| Correlation to S&P 500 | 0.32 | **0.05** | 0.27 | **0.08** |
+| Market-adjusted alpha / yr | 0.20% | 0.61% | 0.39% | 0.66% |
+| Alpha t-stat | 0.27 | 0.98 | 0.62 | 1.22 |
+| Sharpe excl. 2008–09 | 0.08 | 0.12 | 0.14 | 0.15 |
+| Max drawdown | 10.5% | 7.3% | 10.9% | 9.1% |
+| DSR | 0.15 | 0.12 | 0.18 | 0.19 |
+
+![Beta-neutral sizing](results/figures/beta_neutral.png)
+
+**Findings.**
+
+1. **The market exposure is gone.** Correlation with the S&P 500 fell from about 0.3 to 0.05–0.08, and drawdowns shrank.
+2. **Most of the profit survived.** The Sharpe ratio was almost unchanged, and the market-adjusted alpha roughly doubled to 0.6–0.7% per year. The regression in §5.3 overstated how much of the profit was market exposure. Subtracting exposure after the fact is not the same as trading without it, because the sizing changes the positions themselves.
+3. **It is still not significant.** Alpha t-statistics are about 1.0–1.2, the confidence intervals include zero, and the DSR stays below 0.2.
+4. **The gap over random pairs narrows.** With beta-neutral sizing, random pairs improve from a Sharpe of −0.19 to +0.06, and the distance method stays negative (−0.28). Part of the original advantage of cointegration selection over random pairs came from differences in market exposure.
+5. **Betas themselves are noisy.** Random pairs still show a 0.13 market correlation, because a beta estimated over one year can differ from the beta during the next six months.
+
 ## 6. Verifying the code
 
-Results are only as trustworthy as the code that produced them. The test suite (`pytest`, 40 tests, plus C++ unit tests) checks:
+Results are only as trustworthy as the code that produced them. The test suite (`pytest`, 52 tests, plus C++ unit tests) checks:
 
 | What is tested | How |
 |---|---|
@@ -231,6 +262,7 @@ Results are only as trustworthy as the code that produced them. The test suite (
 | Cost accounting | Exact round-trip and borrow costs checked against hand calculation |
 | Metrics | Max drawdown, Sharpe, Newey–West, PSR = 0.5 at the benchmark, DSR falls as trials increase |
 | C++ vs Python | Same inputs give the same outputs to about 1e-10 relative tolerance |
+| Beta-neutral sizing | `market_beta` recovers a known beta of 2.0; the safeguard falls back for near-zero or opposite-sign betas; sized pairs have exactly zero net beta; no look-ahead for all 4 methods; on simulated data it cuts strategy market beta about tenfold (0.165 → 0.016) |
 
 The C++ filter (`cpp/kalman.hpp`) runs at 11.6 ns per update, versus about 9,850 ns for the Python loop: roughly 850× faster. It avoids memory allocation in the loop and writes out the 2×2 matrix algebra by hand.
 
@@ -246,12 +278,12 @@ The C++ filter (`cpp/kalman.hpp`) runs at 11.6 ns per update, versus about 9,850
 
 ## 8. Conclusion and future work
 
-The classic distance method no longer works on U.S. large caps after 2005. Cointegration-based selection is consistently better than distance or random selection, but its small profit (Sharpe about 0.3) is not statistically distinguishable from luck after adjusting for the 59 configurations tried. It is also largely explained by market exposure and the 2008 financial crisis. The underlying reason is clear in the data: cointegration measured over one year rarely holds over the next six months.
+The classic distance method no longer works on U.S. large caps after 2005. Cointegration-based selection is consistently better than distance or random selection, but its small profit (Sharpe about 0.3) is not statistically distinguishable from luck after adjusting for the 62 configurations tried. Much of it comes from the 2008 financial crisis. Sizing trades to be market-neutral removes the hidden market exposure while keeping most of the profit, but does not make the result significant. The underlying reason is clear in the data: cointegration measured over one year rarely holds over the next six months.
 
 Natural extensions:
 
 1. **Larger universe and multiple-testing-aware selection:** e.g. all S&P 500 stocks, with stricter selection to filter out spurious pairs.
-2. **Beta-neutral sizing:** size each leg by its market beta rather than equal dollars, to remove the 0.3 market correlation directly.
+2. **Better beta estimates:** shrink one-year betas toward 1 or toward sector averages, since noisy betas left some market exposure in place (§5.9).
 3. **Factor-residual mean reversion** (Avellaneda & Lee 2010): trade each stock against a basket of factors instead of a single partner.
 4. **Johansen test** for baskets of 3 or more stocks, which may give more stable relationships than pairs.
 5. **Intraday data**, where short-term mean reversion is stronger, together with a realistic model of bid–ask costs.
@@ -285,7 +317,7 @@ Natural extensions:
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                      # 40 tests
+python -m pytest                      # 52 tests
 python scripts/run_experiment.py      # downloads data, ~3 minutes; writes results/
 ```
 

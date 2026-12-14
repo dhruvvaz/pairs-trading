@@ -53,6 +53,27 @@ def run(method: str, prices, windows, cfg) -> "StrategyResult":
     return run_strategy(prices, windows, method, cfg, UNIVERSE)
 
 
+def describe(res, spy_r: np.ndarray, cfg: Config) -> dict:
+    """All headline statistics for one strategy's out-of-sample returns."""
+    r = res.net.to_numpy()
+    s = M.summarize(r, spy_r)
+    s["gross_sharpe"] = M.sharpe(res.gross.to_numpy())
+    s["gross_annual_return"] = M.annual_return(res.gross.to_numpy())
+    s["annual_cost_drag"] = M.annual_return(res.cost.to_numpy())
+    s["sharpe_ci95"] = M.stationary_bootstrap_sharpe(r, n_boot=2000, seed=cfg.seed)
+    s["avg_pairs_traded"] = float(np.mean(res.pairs_per_window))
+    s.update(trade_stats(res.trades))
+    # Post-hoc (added after seeing the 0.3 market correlation): return left
+    # after removing S&P 500 exposure, and results without the 2008-09 crisis.
+    b = np.cov(r, spy_r)[0, 1] / np.var(spy_r, ddof=1)
+    resid = r - b * spy_r
+    s["alpha_annual"] = M.annual_return(resid)
+    s["alpha_newey_west_t"] = M.newey_west_tstat(resid)
+    ex = ~((res.net.index.year >= 2008) & (res.net.index.year <= 2009))
+    s["sharpe_ex_2008_2009"] = M.sharpe(r[ex])
+    return s
+
+
 def trade_stats(trades: pd.DataFrame) -> dict:
     if trades.empty:
         return {"n_trades": 0}
@@ -106,28 +127,22 @@ def main() -> None:
     spy_r = spy.pct_change().reindex(oos_index).fillna(0.0).to_numpy()
     out["oos_period"] = [str(oos_index[0].date()), str(oos_index[-1].date())]
 
-    summary = {}
-    for m, res in main_res.items():
-        r = res.net.to_numpy()
-        s = M.summarize(r, spy_r)
-        s["gross_sharpe"] = M.sharpe(res.gross.to_numpy())
-        s["gross_annual_return"] = M.annual_return(res.gross.to_numpy())
-        s["annual_cost_drag"] = M.annual_return(res.cost.to_numpy())
-        s["sharpe_ci95"] = M.stationary_bootstrap_sharpe(r, n_boot=2000, seed=cfg.seed)
-        s["avg_pairs_traded"] = float(np.mean(res.pairs_per_window))
-        s.update(trade_stats(res.trades))
-        # Post-hoc (added after seeing the 0.3 market correlation): return left
-        # after removing S&P 500 exposure, and results without the 2008-09 crisis.
-        b = np.cov(r, spy_r)[0, 1] / np.var(spy_r, ddof=1)
-        resid = r - b * spy_r
-        s["alpha_annual"] = M.annual_return(resid)
-        s["alpha_newey_west_t"] = M.newey_west_tstat(resid)
-        ex = ~((res.net.index.year >= 2008) & (res.net.index.year <= 2009))
-        s["sharpe_ex_2008_2009"] = M.sharpe(r[ex])
-        summary[m] = s
+    summary = {m: describe(res, spy_r, cfg) for m, res in main_res.items()}
     spy_summary = M.summarize(spy_r)
     summary["SPY"] = spy_summary
     print("[main] done", {m: round(summary[m]["sharpe"], 2) for m in summary})
+
+    # ------------------------- extension: beta-neutral sizing (post-hoc)
+    bn_cfg = replace(cfg, sizing="beta_neutral")
+    bn_res = {m: run_strategy(stocks, windows, m, bn_cfg, UNIVERSE,
+                              market_returns=spy.pct_change())
+              for m in ["distance", "static", "kalman", "random"]}
+    bn_summary = {}
+    for m, res in bn_res.items():
+        bn_summary[m] = describe(res, spy_r, cfg)
+        bn_summary[m]["share_sized_beta_neutral"] = (
+            res.n_beta_neutral / max(1, res.n_beta_neutral + res.n_fallback))
+    print("[beta-neutral] done", {m: round(v["sharpe"], 2) for m, v in bn_summary.items()})
 
     # ------------------------------------------------------ cost sensitivity
     costs = [0, 2, 5, 10, 20]
@@ -164,13 +179,20 @@ def main() -> None:
     rr = main_res["static_bh"].net.to_numpy()
     trials.append({"method": "static_bh", "sharpe": M.sharpe(rr),
                    "daily_sr": float(rr.mean() / rr.std(ddof=1))})
+    for m in ["distance", "static", "kalman"]:
+        rr = bn_res[m].net.to_numpy()
+        trials.append({"method": m, "sizing": "beta_neutral", "sharpe": M.sharpe(rr),
+                       "daily_sr": float(rr.mean() / rr.std(ddof=1))})
     trial_srs = np.array([t["daily_sr"] for t in trials])
     out["grid"] = trials
     out["n_trials"] = len(trials)
     out["expected_max_sharpe_under_null_annualised"] = M.expected_max_sharpe(trial_srs) * np.sqrt(252)
     for m in methods:
         summary[m]["deflated_sharpe_prob"] = M.deflated_sharpe(main_res[m].net.to_numpy(), trial_srs)
+    for m in bn_res:
+        bn_summary[m]["deflated_sharpe_prob"] = M.deflated_sharpe(bn_res[m].net.to_numpy(), trial_srs)
     out["summary"] = summary
+    out["beta_neutral"] = bn_summary
     print(f"[grid] {len(trials)} trials ({time.time() - t0:.0f}s)")
 
     # ---------------------------------------------------- calendar breakdown
@@ -216,12 +238,30 @@ def main() -> None:
     out["static_by_sector"] = sectors.to_dict(orient="index")
 
     # ------------------------------------------------------------- figures
+    make_beta_neutral_figure(main_res, bn_res)
     make_figures(main_res, spy_r, oos_index, cost_tab, annual, diag, trials,
                  windows, stocks, cfg, counts)
 
     RESULTS.joinpath("results.json").write_text(json.dumps(out, indent=2, default=str))
     write_tables(out)
     print(f"[done] {time.time() - t0:.0f}s total")
+
+
+def make_beta_neutral_figure(main_res, bn_res):
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharey=True)
+    for ax, m in zip(axes, ["static", "kalman"]):
+        for res, ls, lab in [(main_res[m], "-", "hedge-ratio sizing (original)"),
+                             (bn_res[m], "--", "beta-neutral sizing")]:
+            w = (1 + res.net).cumprod()
+            ax.plot(w.index, w, ls, color=COLORS[m], lw=1.2, label=lab)
+        ax.axhline(1, color="k", lw=0.5)
+        ax.set_title(LABELS[m])
+        ax.legend(frameon=False)
+    axes[0].set_ylabel("Growth of $1 (net of costs)")
+    fig.suptitle("Effect of beta-neutral sizing")
+    fig.tight_layout()
+    fig.savefig(FIG / "beta_neutral.png")
+    plt.close(fig)
 
 
 def make_figures(main_res, spy_r, idx, cost_tab, annual, diag, trials, windows,
@@ -392,6 +432,27 @@ def write_tables(out: dict) -> None:
     lines.append(f"| Sharpe 95% CI (bootstrap) | {ci} | — |")
     md = ["## Main results (pre-registered parameters)", "", *lines, "",
           "\\* post-hoc analysis, added after seeing the first results.", ""]
+
+    b = out["beta_neutral"]
+    md += ["## Extension: beta-neutral sizing (post-hoc)", "",
+           "| Metric | " + " | ".join(f"{LABELS[m]}: original | beta-neutral" for m in ["static", "kalman"]) + " |",
+           "|---" * 5 + "|"]
+    for label, key, fmt in [("Sharpe ratio (net)", "sharpe", "{:.2f}"),
+                            ("Correlation to S&P 500", "corr_to_market", "{:.2f}"),
+                            ("Beta to S&P 500", "beta_to_market", "{:.3f}"),
+                            ("Market-adjusted alpha / yr", "alpha_annual", "{:.2%}"),
+                            ("Alpha Newey-West t-stat", "alpha_newey_west_t", "{:.2f}"),
+                            ("Sharpe excluding 2008-09", "sharpe_ex_2008_2009", "{:.2f}"),
+                            ("Max drawdown", "max_drawdown", "{:.1%}"),
+                            ("Deflated Sharpe prob. (DSR)", "deflated_sharpe_prob", "{:.2f}")]:
+        cells = []
+        for m in ["static", "kalman"]:
+            cells += [fmt.format(s[m][key]), fmt.format(b[m][key])]
+        md.append(f"| {label} | " + " | ".join(cells) + " |")
+    md += ["", "Beta-neutral, all methods: " + "; ".join(
+        f"{LABELS[m]} Sharpe {b[m]['sharpe']:.2f}, corr {b[m]['corr_to_market']:.2f}, "
+        f"{b[m]['share_sized_beta_neutral']:.0%} of pairs sized beta-neutral"
+        for m in ["distance", "static", "kalman", "random"]), ""]
 
     md += ["## Sharpe ratio vs trading cost (bp per side)", "",
            "| Method | " + " | ".join(f"{c} bp" for c in out["cost_sensitivity_sharpe"]["static"]) + " |",

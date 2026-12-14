@@ -42,6 +42,13 @@ class Config:
     # All of 1e-4..1e-8 are reported as robustness.
     kalman_delta: float = 1e-7
 
+    # Position sizing. "hedge": legs sized by the price hedge ratio (original
+    # study). "beta_neutral": legs sized so the pair's market beta is zero,
+    # using betas to SPY estimated on the formation window (post-hoc
+    # extension, added after the study found a 0.3 market correlation).
+    sizing: str = "hedge"
+    min_beta: float = 0.2
+
     # Execution and costs
     execution_lag: int = 1          # trade one day AFTER the signal (conservative)
     cost_bps: float = 5.0           # cost per side, in basis points of $ traded
